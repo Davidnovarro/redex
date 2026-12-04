@@ -46,7 +46,11 @@ public static class Import
                 if (!fileReader.Queue.TryDequeue(out var ex) || ex.v == null) //Skip if the key was removed or expired, it might be because there was a delay between the SCAN and DUMP commands.
                     continue;
                 
-                var arguments = options.ReplaceKeys ? new object[] { ex.k, ex.ttl > 0 ? ex.ttl : 0, ex.v, "REPLACE" } : new object[] { ex.k, ex.ttl > 0 ? ex.ttl : 0, ex.v };
+                // The export file stores TTL in seconds; RESTORE takes milliseconds.
+                long ttlMilliseconds = ex.ttl > 0 ? ex.ttl.Value * 1000 : 0;
+                var arguments = options.ReplaceKeys
+                    ? new object[] { ex.k, ttlMilliseconds, ex.v, "REPLACE" }
+                    : new object[] { ex.k, ttlMilliseconds, ex.v };
                 tasks.Add(batch.ExecuteAsync("RESTORE", arguments));
             }
             
